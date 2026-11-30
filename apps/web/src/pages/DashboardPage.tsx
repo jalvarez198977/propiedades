@@ -11,6 +11,7 @@ import {
 import api from '@/api/axios';
 import { Link } from 'react-router-dom';
 import TaxContributionsBanner from '@/components/TaxContributionsBanner';
+import GarbageTaxBanner from '@/components/GarbageTaxBanner';
 
 import { useOrganization } from '../providers/OrganizationProvider';
 
@@ -71,6 +72,7 @@ export default function DashboardPage() {
       </div>
 
       <TaxContributionsBanner />
+      <GarbageTaxBanner />
 
       <div className="grid" style={{ marginBottom: '3rem', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
         <div className="card" style={{ background: 'white' }}>

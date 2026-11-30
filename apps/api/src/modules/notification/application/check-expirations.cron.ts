@@ -24,6 +24,7 @@ export class CheckExpirationsCron {
     await this.checkSecurityDepositDeadlines();
     await this.checkIpcAdjustments();
     await this.checkTaxContributions();
+    await this.checkGarbageTax();
   }
 
   private async checkContractExpirations() {
@@ -408,6 +409,113 @@ export class CheckExpirationsCron {
                    </a>
                  </div>`,
                 'Portal Tesorería General de la República (TGR)'
+              ),
+            });
+          }
+        }
+      }
+    }
+  }
+
+  private async checkGarbageTax() {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+
+    const cuotas = [
+      { number: '1.ª Cuota', monthName: 'Mayo', date: new Date(currentYear, 4, 31) },
+      { number: '2.ª Cuota', monthName: 'Julio', date: new Date(currentYear, 6, 31) },
+      { number: '3.ª Cuota', monthName: 'Septiembre', date: new Date(currentYear, 8, 30) },
+      { number: '4.ª Cuota', monthName: 'Noviembre', date: new Date(currentYear, 10, 30) },
+    ];
+
+    for (const cuota of cuotas) {
+      const diffTime = cuota.date.getTime() - now.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      // Disparar si faltan 15 días o menos, o si es hoy (día 0)
+      if (diffDays >= 0 && diffDays <= 15) {
+        const organizations = await this.prisma.organization.findMany({
+          include: {
+            properties: {
+              where: { isActive: true },
+              select: { id: true, name: true, address: true, rol: true },
+              orderBy: { name: 'asc' },
+            },
+            members: {
+              include: {
+                user: true,
+              }
+            }
+          }
+        });
+
+        for (const org of organizations) {
+          if (org.properties.length === 0) continue;
+
+          const propsWithRol = org.properties.filter(p => !!p.rol && p.rol.trim() !== '');
+          const count = propsWithRol.length > 0 ? propsWithRol.length : org.properties.length;
+
+          for (const member of org.members) {
+            const user = member.user;
+            if (!user || !user.email) continue;
+
+            const recentNotif = await this.prisma.notification.findFirst({
+              where: {
+                userId: user.id,
+                title: { contains: `Derechos de Aseo - ${cuota.number}` },
+                createdAt: {
+                  gte: new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000),
+                }
+              }
+            });
+
+            if (recentNotif) continue;
+
+            const title = `🗑️ Derechos de Aseo - ${cuota.number} (${cuota.monthName})`;
+            const dueText = diffDays === 0 ? '¡Hoy vence el plazo municipal!' : `Vence el ${cuota.date.getDate()} de ${cuota.monthName} (en ${diffDays} días)`;
+            const message = `Recordatorio Municipal: ${dueText} para el pago de la ${cuota.number} de Derechos de Aseo (Basura) en ${org.name}. Tienes ${count} propiedades registradas con ROL SII para pagar en la Municipalidad de Ovalle.`;
+
+            await this.notificationRepo.create({
+              userId: user.id,
+              type: NotificationType.EXPENSE_DUE,
+              title,
+              message,
+            });
+
+            const rowsHtml = org.properties.map(p => `
+              <tr>
+                <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: #1e293b;">${p.name || p.address}</td>
+                <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #64748b;">${p.address}</td>
+                <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9;">
+                  ${p.rol ? `<span style="font-family: monospace; font-weight: 800; background: #dcfce7; color: #15803d; padding: 3px 6px; border-radius: 4px; font-size: 13px;">${p.rol}</span>` : '<span style="color: #ef4444; font-size: 12px;">Sin ROL</span>'}
+                </td>
+              </tr>
+            `).join('');
+
+            await this.emailService.send({
+              to: user.email,
+              subject: `🗑️ Aviso de Derechos de Aseo: ${cuota.number} (${cuota.monthName})`,
+              html: this.wrapHtml(
+                `Vencimiento de Derechos de Aseo - ${cuota.number}`,
+                `<p>${message}</p>
+                 <div style="margin: 20px 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+                   <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                     <thead>
+                       <tr style="background: #f1f5f9;">
+                         <th style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569;">Propiedad</th>
+                         <th style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569;">Dirección</th>
+                         <th style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569;">ROL SII</th>
+                       </tr>
+                     </thead>
+                     <tbody>${rowsHtml}</tbody>
+                   </table>
+                 </div>
+                 <div style="text-align: center; margin: 20px 0;">
+                   <a href="https://www.municipalidadovalle.cl/" style="display: inline-block; background: #16a34a; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 700;" target="_blank">
+                     🗑️ Portal de Pagos Municipalidad de Ovalle
+                   </a>
+                 </div>`,
+                'Portal Municipalidad de Ovalle'
               ),
             });
           }
