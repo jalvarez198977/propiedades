@@ -171,7 +171,7 @@ export default function GarbageTaxBanner() {
             {isSendingEmail ? 'Enviando...' : '📧 Enviar a mi Correo'}
           </button>
           <a
-            href="https://www.municipalidadovalle.cl/"
+            href="https://muniovalle.gob.cl/"
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-outline"
@@ -387,7 +387,7 @@ function GarbageTaxModal({
                     )}
 
                     <a
-                      href="https://www.municipalidadovalle.cl/"
+                      href="https://muniovalle.gob.cl/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-outline"
@@ -431,7 +431,7 @@ function GarbageTaxModal({
               🏛️ Portal TGR
             </a>
             <a
-              href="https://www.municipalidadovalle.cl/"
+              href="https://muniovalle.gob.cl/"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary"

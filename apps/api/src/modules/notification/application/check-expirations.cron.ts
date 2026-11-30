@@ -511,7 +511,7 @@ export class CheckExpirationsCron {
                    </table>
                  </div>
                  <div style="text-align: center; margin: 20px 0;">
-                   <a href="https://www.municipalidadovalle.cl/" style="display: inline-block; background: #16a34a; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 700;" target="_blank">
+                   <a href="https://muniovalle.gob.cl/" style="display: inline-block; background: #16a34a; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 700;" target="_blank">
                      🗑️ Portal de Pagos Municipalidad de Ovalle
                    </a>
                  </div>`,

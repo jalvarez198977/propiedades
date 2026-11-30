@@ -327,7 +327,7 @@ export class NotificationController {
           </div>
 
           <div style="text-align: center; margin: 25px 0;">
-            <a href="https://www.municipalidadovalle.cl/" class="cta-btn" target="_blank">
+            <a href="https://muniovalle.gob.cl/" class="cta-btn" target="_blank">
               🗑️ Ir al Portal de Pagos Municipalidad de Ovalle
             </a>
           </div>
@@ -335,7 +335,7 @@ export class NotificationController {
           <div class="instructions">
             <strong>Información importante sobre el cobro de Aseo:</strong><br>
             • Si tu propiedad está <strong>afecta a Contribuciones</strong>, el aseo ya viene incluido dentro del cupón de TGR.<br>
-            • Si tu propiedad está <strong>exenta de Contribuciones</strong>, debes pagar directamente en la <a href="https://www.municipalidadovalle.cl/" target="_blank">Municipalidad de Ovalle</a> ingresando el <strong>ROL de Avalúo SII</strong>.
+            • Si tu propiedad está <strong>exenta de Contribuciones</strong>, debes pagar directamente en la <a href="https://muniovalle.gob.cl/" target="_blank">Municipalidad de Ovalle</a> ingresando el <strong>ROL de Avalúo SII</strong>.
           </div>
 
           <div class="footer">
