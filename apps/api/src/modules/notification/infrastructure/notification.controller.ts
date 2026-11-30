@@ -55,19 +55,49 @@ export class NotificationController {
   async sendContributionsEmail(@Request() req: any) {
     const user = await this.prisma.user.findUnique({
       where: { id: req.user.id },
-      include: {
-        properties: {
-          where: { 
-            isActive: true,
-            ...(req.organizationId ? { organizationId: req.organizationId } : {})
-          },
-          orderBy: { name: 'asc' }
-        }
-      }
     });
 
     if (!user || !user.email) {
       throw new BadRequestException('Usuario o correo no encontrado');
+    }
+
+    const headerOrgId = req.headers['x-organization-id'] as string;
+    let targetOrgId = headerOrgId;
+
+    if (!targetOrgId) {
+      const membership = await this.prisma.organizationMember.findFirst({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (membership) {
+        targetOrgId = membership.organizationId;
+      }
+    }
+
+    let properties = [];
+    if (targetOrgId) {
+      properties = await this.prisma.property.findMany({
+        where: {
+          organizationId: targetOrgId,
+          isActive: true,
+        },
+        orderBy: { name: 'asc' },
+      });
+    } else {
+      const memberships = await this.prisma.organizationMember.findMany({
+        where: { userId: user.id },
+      });
+      const orgIds = memberships.map(m => m.organizationId);
+      properties = await this.prisma.property.findMany({
+        where: {
+          isActive: true,
+          OR: [
+            { organizationId: { in: orgIds } },
+            { userId: user.id },
+          ],
+        },
+        orderBy: { name: 'asc' },
+      });
     }
 
     const now = new Date();
@@ -85,7 +115,6 @@ export class NotificationController {
       currentCuota = cuotas.find(c => c.monthIndex >= now.getMonth()) || cuotas[0];
     }
 
-    const properties = user.properties;
     const withRolCount = properties.filter(p => !!p.rol && p.rol.trim() !== '').length;
 
     const rowsHtml = properties.map(p => `

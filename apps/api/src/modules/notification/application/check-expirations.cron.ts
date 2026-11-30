@@ -326,56 +326,60 @@ export class CheckExpirationsCron {
 
       // Disparar si faltan 15 días o menos, o si es hoy (día 0)
       if (diffDays >= 0 && diffDays <= 15) {
-        const usersWithProperties = await this.prisma.user.findMany({
-          where: {
-            properties: {
-              some: {
-                isActive: true,
-              }
-            }
-          },
+        const organizations = await this.prisma.organization.findMany({
           include: {
             properties: {
               where: { isActive: true },
-              select: { id: true, name: true, address: true, rol: true }
+              select: { id: true, name: true, address: true, rol: true },
+              orderBy: { name: 'asc' },
+            },
+            members: {
+              include: {
+                user: true,
+              }
             }
           }
         });
 
-        for (const user of usersWithProperties) {
-          const propsWithRol = user.properties.filter(p => !!p.rol && p.rol.trim() !== '');
-          const count = propsWithRol.length > 0 ? propsWithRol.length : user.properties.length;
+        for (const org of organizations) {
+          if (org.properties.length === 0) continue;
 
-          const recentNotif = await this.prisma.notification.findFirst({
-            where: {
-              userId: user.id,
-              title: { contains: `Contribuciones - ${cuota.number}` },
-              createdAt: {
-                gte: new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000),
+          const propsWithRol = org.properties.filter(p => !!p.rol && p.rol.trim() !== '');
+          const count = propsWithRol.length > 0 ? propsWithRol.length : org.properties.length;
+
+          for (const member of org.members) {
+            const user = member.user;
+            if (!user || !user.email) continue;
+
+            const recentNotif = await this.prisma.notification.findFirst({
+              where: {
+                userId: user.id,
+                title: { contains: `Contribuciones - ${cuota.number}` },
+                createdAt: {
+                  gte: new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000),
+                }
               }
-            }
-          });
+            });
 
-          if (recentNotif) continue;
+            if (recentNotif) continue;
 
-          const title = `🏛️ Contribuciones - ${cuota.number} (${cuota.monthName})`;
-          const dueText = diffDays === 0 ? '¡Hoy vence el plazo legal!' : `Vence el 30 de ${cuota.monthName} (en ${diffDays} días)`;
-          const message = `Recordatorio General: ${dueText} para el pago de la ${cuota.number} de Contribuciones de Bienes Raíces. Tienes ${count} propiedades registradas para pagar en Tesorería (TGR).`;
+            const title = `🏛️ Contribuciones - ${cuota.number} (${cuota.monthName})`;
+            const dueText = diffDays === 0 ? '¡Hoy vence el plazo legal!' : `Vence el 30 de ${cuota.monthName} (en ${diffDays} días)`;
+            const message = `Recordatorio General: ${dueText} para el pago de la ${cuota.number} de Contribuciones de Bienes Raíces (${org.name}). Tienes ${count} propiedades registradas para pagar en Tesorería (TGR).`;
 
-          await this.notificationRepo.create({
-            userId: user.id,
-            type: NotificationType.EXPENSE_DUE,
-            title,
-            message,
-          });
+            await this.notificationRepo.create({
+              userId: user.id,
+              type: NotificationType.EXPENSE_DUE,
+              title,
+              message,
+            });
 
-          if (user.email) {
-            const rowsHtml = user.properties.map(p => `
+            const rowsHtml = org.properties.map(p => `
               <tr>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: #1e293b;">${p.name || p.address}</td>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #64748b;">${p.address}</td>
                 <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9;">
-                  ${p.rol ? `<span style="font-family: monospace; font-weight: 800; background: #e0e7ff; color: #3730a3; padding: 3px 6px; border-radius: 4px; font-size: 13px;">${p.rol}</span>` : '<span style="color: #ef4444; font-size: 12px; font-weight: 600;">Sin ROL</span>'}
+                  ${p.rol ? `<span style="font-family: monospace; font-weight: 800; background: #e0e7ff; color: #3730a3; padding: 3px 6px; border-radius: 4px; font-size: 13px;">${p.rol}</span>` : '<span style="color: #ef4444; font-size: 12px;">Sin ROL</span>'}
                 </td>
               </tr>
             `).join('');
