@@ -58,6 +58,7 @@ export default function TaxContributionsBanner() {
   const cuota = useCurrentTaxCuota();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
 
   const { data: properties = [] } = useQuery<PropertyDto[]>({
     queryKey: ['properties'],
@@ -67,6 +68,18 @@ export default function TaxContributionsBanner() {
     },
     enabled: !!cuota,
   });
+
+  const handleSendEmail = async () => {
+    setIsSendingEmail(true);
+    try {
+      const resp = await api.post('/notifications/contributions/send-email');
+      toast.success(`¡Recordatorio con la lista de ROLes enviado a ${resp.data.email || 'tu correo'}!`, { duration: 5000 });
+    } catch (err: any) {
+      toast.error('Error al enviar el correo. Verifica tu conexión.');
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
 
   if (!cuota || isDismissed) return null;
 
@@ -132,7 +145,7 @@ export default function TaxContributionsBanner() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
           <button
             onClick={() => setIsModalOpen(true)}
             className="btn btn-primary"
@@ -145,6 +158,15 @@ export default function TaxContributionsBanner() {
             }}
           >
             📋 Ver ROLes y Pagar
+          </button>
+          <button
+            onClick={handleSendEmail}
+            disabled={isSendingEmail}
+            className="btn btn-outline"
+            style={{ padding: '0.6rem 1rem', fontSize: '0.85rem', fontWeight: 700 }}
+            title="Enviarme resumen de propiedades y ROLes a mi correo"
+          >
+            {isSendingEmail ? 'Enviando...' : '📧 Enviar a mi Correo'}
           </button>
           <a
             href="https://www.tgr.cl/pago-de-contribuciones/"
@@ -180,6 +202,8 @@ export default function TaxContributionsBanner() {
           onClose={() => setIsModalOpen(false)} 
           cuota={cuota}
           properties={properties}
+          onSendEmail={handleSendEmail}
+          isSendingEmail={isSendingEmail}
         />
       )}
     </>
@@ -190,12 +214,16 @@ function TaxContributionsModal({
   isOpen,
   onClose,
   cuota,
-  properties
+  properties,
+  onSendEmail,
+  isSendingEmail,
 }: {
   isOpen: boolean;
   onClose: () => void;
   cuota: CuotaInfo;
   properties: PropertyDto[];
+  onSendEmail: () => void;
+  isSendingEmail: boolean;
 }) {
   const [search, setSearch] = useState('');
 
@@ -359,7 +387,17 @@ function TaxContributionsModal({
           <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             💡 En el portal de TGR solo debes ingresar la <strong>comuna</strong> y el <strong>ROL</strong> para consultar el monto exacto y pagar en línea.
           </p>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={onSendEmail}
+              disabled={isSendingEmail}
+              className="btn btn-outline"
+              style={{ padding: '0.6rem 1.1rem', fontWeight: 700 }}
+              title="Recibir este listado en mi correo"
+            >
+              {isSendingEmail ? 'Enviando...' : '📧 Enviarme por Correo'}
+            </button>
             <button type="button" onClick={onClose} className="btn btn-outline" style={{ padding: '0.6rem 1.25rem', fontWeight: 700 }}>
               Cerrar
             </button>

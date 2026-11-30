@@ -370,12 +370,39 @@ export class CheckExpirationsCron {
           });
 
           if (user.email) {
+            const rowsHtml = user.properties.map(p => `
+              <tr>
+                <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; font-weight: 700; color: #1e293b;">${p.name || p.address}</td>
+                <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9; color: #64748b;">${p.address}</td>
+                <td style="padding: 10px 14px; border-bottom: 1px solid #f1f5f9;">
+                  ${p.rol ? `<span style="font-family: monospace; font-weight: 800; background: #e0e7ff; color: #3730a3; padding: 3px 6px; border-radius: 4px; font-size: 13px;">${p.rol}</span>` : '<span style="color: #ef4444; font-size: 12px; font-weight: 600;">Sin ROL</span>'}
+                </td>
+              </tr>
+            `).join('');
+
             await this.emailService.send({
               to: user.email,
               subject: `🏛️ Aviso de Contribuciones: ${cuota.number} (${cuota.monthName})`,
               html: this.wrapHtml(
                 `Vencimiento de Contribuciones - ${cuota.number}`,
-                `<p>${message}</p><p>Puedes pagar en línea directamente en el sitio oficial de Tesorería General de la República: <a href="https://www.tgr.cl/pago-de-contribuciones/" target="_blank">tgr.cl/pago-de-contribuciones</a>.</p>`,
+                `<p>${message}</p>
+                 <div style="margin: 20px 0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+                   <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+                     <thead>
+                       <tr style="background: #f1f5f9;">
+                         <th style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569;">Propiedad</th>
+                         <th style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569;">Dirección</th>
+                         <th style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; color: #475569;">ROL SII</th>
+                       </tr>
+                     </thead>
+                     <tbody>${rowsHtml}</tbody>
+                   </table>
+                 </div>
+                 <div style="text-align: center; margin: 20px 0;">
+                   <a href="https://www.tgr.cl/pago-de-contribuciones/" style="display: inline-block; background: #4f46e5; color: #ffffff !important; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 700;" target="_blank">
+                     🏛️ Pagar en Tesorería General de la República (TGR.cl)
+                   </a>
+                 </div>`,
                 'Portal Tesorería General de la República (TGR)'
               ),
             });
