@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import api from '@/api/axios';
 import { Link } from 'react-router-dom';
+import TaxContributionsBanner from '@/components/TaxContributionsBanner';
 
 import { useOrganization } from '../providers/OrganizationProvider';
 
@@ -68,6 +69,8 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      <TaxContributionsBanner />
 
       <div className="grid" style={{ marginBottom: '3rem', gap: '1.25rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
         <div className="card" style={{ background: 'white' }}>

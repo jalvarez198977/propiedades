@@ -23,6 +23,7 @@ export class CheckExpirationsCron {
     await this.checkExpenseReminders();
     await this.checkSecurityDepositDeadlines();
     await this.checkIpcAdjustments();
+    await this.checkTaxContributions();
   }
 
   private async checkContractExpirations() {
@@ -303,6 +304,82 @@ export class CheckExpirationsCron {
             subject: `📈 ${title}: ${tenancy.property.address}`,
             html: this.wrapHtml(title, message, tenancy.property.address),
           });
+        }
+      }
+    }
+  }
+
+  private async checkTaxContributions() {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+
+    const cuotas = [
+      { number: '1.ª Cuota', monthName: 'Abril', date: new Date(currentYear, 3, 30) },
+      { number: '2.ª Cuota', monthName: 'Junio', date: new Date(currentYear, 5, 30) },
+      { number: '3.ª Cuota', monthName: 'Septiembre', date: new Date(currentYear, 8, 30) },
+      { number: '4.ª Cuota', monthName: 'Noviembre', date: new Date(currentYear, 10, 30) },
+    ];
+
+    for (const cuota of cuotas) {
+      const diffTime = cuota.date.getTime() - now.getTime();
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      // Disparar si faltan 15 días o menos, o si es hoy (día 0)
+      if (diffDays >= 0 && diffDays <= 15) {
+        const usersWithProperties = await this.prisma.user.findMany({
+          where: {
+            properties: {
+              some: {
+                isActive: true,
+              }
+            }
+          },
+          include: {
+            properties: {
+              where: { isActive: true },
+              select: { id: true, name: true, address: true, rol: true }
+            }
+          }
+        });
+
+        for (const user of usersWithProperties) {
+          const propsWithRol = user.properties.filter(p => !!p.rol && p.rol.trim() !== '');
+          const count = propsWithRol.length > 0 ? propsWithRol.length : user.properties.length;
+
+          const recentNotif = await this.prisma.notification.findFirst({
+            where: {
+              userId: user.id,
+              title: { contains: `Contribuciones - ${cuota.number}` },
+              createdAt: {
+                gte: new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000),
+              }
+            }
+          });
+
+          if (recentNotif) continue;
+
+          const title = `🏛️ Contribuciones - ${cuota.number} (${cuota.monthName})`;
+          const dueText = diffDays === 0 ? '¡Hoy vence el plazo legal!' : `Vence el 30 de ${cuota.monthName} (en ${diffDays} días)`;
+          const message = `Recordatorio General: ${dueText} para el pago de la ${cuota.number} de Contribuciones de Bienes Raíces. Tienes ${count} propiedades registradas para pagar en Tesorería (TGR).`;
+
+          await this.notificationRepo.create({
+            userId: user.id,
+            type: NotificationType.EXPENSE_DUE,
+            title,
+            message,
+          });
+
+          if (user.email) {
+            await this.emailService.send({
+              to: user.email,
+              subject: `🏛️ Aviso de Contribuciones: ${cuota.number} (${cuota.monthName})`,
+              html: this.wrapHtml(
+                `Vencimiento de Contribuciones - ${cuota.number}`,
+                `<p>${message}</p><p>Puedes pagar en línea directamente en el sitio oficial de Tesorería General de la República: <a href="https://www.tgr.cl/pago-de-contribuciones/" target="_blank">tgr.cl/pago-de-contribuciones</a>.</p>`,
+                'Portal Tesorería General de la República (TGR)'
+              ),
+            });
+          }
         }
       }
     }

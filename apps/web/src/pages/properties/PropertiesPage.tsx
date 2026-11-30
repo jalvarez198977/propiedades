@@ -5,6 +5,7 @@ import { PropertyDto, PropertyCategoryLabels, PropertyCategory } from '@propieda
 import { useOrganization } from '../../providers/OrganizationProvider';
 import api from '@/api/axios';
 import toast from 'react-hot-toast';
+import TaxContributionsBanner from '@/components/TaxContributionsBanner';
 
 const PAGE_SIZE = 9;
 
@@ -84,6 +85,8 @@ export default function PropertiesPage() {
           )}
         </div>
       </div>
+
+      <TaxContributionsBanner />
 
       {error && (
         <div className="badge badge-danger" style={{ width: '100%', padding: '1rem', marginBottom: '2rem', textAlign: 'center' }}>
