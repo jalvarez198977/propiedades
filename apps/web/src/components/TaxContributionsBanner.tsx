@@ -34,8 +34,8 @@ export function useCurrentTaxCuota(): CuotaInfo | null {
       const isToday = now.getMonth() === c.monthIndex && now.getDate() === c.day;
       const isCurrentMonth = now.getMonth() === c.monthIndex;
 
-      // La ventana activa es durante todo el mes de cobro o hasta 7 días después del vencimiento
-      const isActiveWindow = isCurrentMonth || (diffDays >= -7 && diffDays <= 30);
+      // La ventana activa es durante todo el mes de cobro hasta el día del vencimiento
+      const isActiveWindow = isCurrentMonth;
 
       if (isActiveWindow) {
         return {
@@ -56,9 +56,15 @@ export function useCurrentTaxCuota(): CuotaInfo | null {
 
 export default function TaxContributionsBanner() {
   const cuota = useCurrentTaxCuota();
+  const dismissKey = cuota ? `dismiss_tax_${cuota.dueDate.getFullYear()}_${cuota.monthName}` : '';
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(() => (dismissKey ? localStorage.getItem(dismissKey) === 'true' : false));
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+
+  const handleDismiss = () => {
+    if (dismissKey) localStorage.setItem(dismissKey, 'true');
+    setIsDismissed(true);
+  };
 
   const { data: properties = [] } = useQuery<PropertyDto[]>({
     queryKey: ['properties'],
@@ -179,7 +185,7 @@ export default function TaxContributionsBanner() {
             TGR.cl ↗
           </a>
           <button
-            onClick={() => setIsDismissed(true)}
+            onClick={handleDismiss}
             style={{ 
               background: 'none', 
               border: 'none', 
